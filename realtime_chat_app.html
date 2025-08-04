@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChatSpace - Real-Time Messaging</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+            background: white;
+            box-shadow: 0 0 50px rgba(0,0,0,0.1);
+        }
+
+        /* Login Screen */
+        .login-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .login-form {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+            text-align: center;
+            min-width: 350px;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .login-form h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #eee;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 10px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 300px;
+            background: #f8f9fa;
+            border-right: 1px solid #e9ecef;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .user-info {
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            text-align: center;
+        }
+
+        .user-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 10px;
+            font-size: 24px;
+        }
+
+        .tabs {
+            display: flex;
+            background: #e9ecef;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+            background: transparent;
+        }
+
+        .tab.active {
+            background: white;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .room-list, .user-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .room-item, .user-item {
+            padding: 15px;
+            margin: 5px 0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .room-item:hover, .user-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+
+        .room-item.active, .user-item.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #28a745;
+        }
+
+        .status-indicator.offline {
+            background: #6c757d;
+        }
+
+        /* Main Chat Area */
+        .main-chat {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-header {
+            padding: 20px;
+            background: white;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-title {
+            font-size: 1.5em;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            padding: 15px;
+            border-radius: 15px;
+            max-width: 70%;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.own {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            margin-left: auto;
+            border-bottom-right-radius: 5px;
+        }
+
+        .message.other {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-bottom-left-radius: 5px;
+        }
+
+        .message-header {
+            font-size: 0.8em;
+            opacity: 0.7;
+            margin-bottom: 5px;
+        }
+
+        .message-content {
+            font-size: 1em;
+            line-height: 1.4;
+        }
+
+        .message-time {
+            font-size: 0.7em;
+            opacity: 0.6;
+            margin-top: 5px;
+        }
+
+        .chat-input {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e9ecef;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .message-input {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 25px;
+            font-size: 16px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .message-input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 10px rgba(102, 126, 234, 0.2);
+        }
+
+        .send-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-size: 18px;
+            transition: all 0.3s ease;
+        }
+
+        .send-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .typing-indicator {
+            padding: 10px 20px;
+            font-style: italic;
+            color: #6c757d;
+            font-size: 0.9em;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #28a745;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            z-index: 1001;
+            animation: slideInRight 0.3s ease-out;
+        }
+
+        @keyframes slideInRight {
+            from { transform: translateX(100%); }
+            to { transform: translateX(0); }
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .welcome-screen {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            color: #6c757d;
+            text-align: center;
+        }
+
+        .welcome-screen h2 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .online-count {
+            background: rgba(255,255,255,0.2);
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-screen" id="loginScreen">
+        <div class="login-form">
+            <h1>ChatSpace</h1>
+            <div class="form-group">
+                <input type="text" id="usernameInput" placeholder="Enter your username" maxlength="20">
+            </div>
+            <button class="btn" onclick="login()">Join Chat</button>
+        </div>
+    </div>
+
+    <div class="container hidden" id="chatContainer">
+        <div class="sidebar">
+            <div class="user-info">
+                <div class="user-avatar" id="userAvatar"></div>
+                <div id="currentUsername"></div>
+                <div class="online-count" id="onlineCount">0 users online</div>
+            </div>
+            
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('rooms')">Rooms</button>
+                <button class="tab" onclick="switchTab('users')">Users</button>
+            </div>
+            
+            <div class="room-list" id="roomList">
+                <div class="room-item active" data-room="general" onclick="joinRoom('general')">
+                    <span>📢</span> General
+                </div>
+                <div class="room-item" data-room="tech" onclick="joinRoom('tech')">
+                    <span>💻</span> Tech Talk
+                </div>
+                <div class="room-item" data-room="random" onclick="joinRoom('random')">
+                    <span>🎲</span> Random
+                </div>
+            </div>
+            
+            <div class="user-list hidden" id="userList">
+                <!-- Users will be populated here -->
+            </div>
+        </div>
+
+        <div class="main-chat">
+            <div class="chat-header">
+                <div class="chat-title" id="chatTitle">General</div>
+                <div id="typingIndicator" class="typing-indicator hidden"></div>
+            </div>
+            
+            <div class="chat-messages" id="chatMessages">
+                <div class="welcome-screen">
+                    <div>
+                        <h2>Welcome to ChatSpace!</h2>
+                        <p>Select a room or start a private conversation</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chat-input">
+                <input type="text" class="message-input" id="messageInput" 
+                       placeholder="Type your message..." maxlength="500">
+                <button class="send-btn" onclick="sendMessage()">➤</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class ChatApp {
+            constructor() {
+                this.currentUser = null;
+                this.currentRoom = 'general';
+                this.currentPrivateUser = null;
+                this.users = new Map();
+                this.messages = new Map();
+                this.typingUsers = new Set();
+                this.lastTyping = 0;
+                
+                this.initializeApp();
+            }
+
+            initializeApp() {
+                // Simulate WebSocket connection (in real app, this would connect to actual WebSocket server)
+                this.simulateWebSocket();
+                
+                // Add event listeners
+                document.getElementById('messageInput').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        this.sendMessage();
+                    } else {
+                        this.handleTyping();
+                    }
+                });
+
+                // Simulate some initial users and messages
+                this.simulateInitialData();
+            }
+
+            simulateWebSocket() {
+                // In a real application, you would connect to an actual WebSocket server
+                // For demo purposes, we'll simulate WebSocket behavior
+                setTimeout(() => {
+                    this.addUser('Alice', true);
+                    this.addUser('Bob', true);
+                    this.addUser('Charlie', false);
+                }, 1000);
+
+                // Simulate periodic messages from other users
+                setInterval(() => {
+                    if (Math.random() > 0.95) {
+                        this.simulateIncomingMessage();
+                    }
+                }, 2000);
+            }
+
+            simulateInitialData() {
+                // Add some sample messages to general room
+                const sampleMessages = [
+                    { user: 'System', content: 'Welcome to the General chat room!', time: new Date(Date.now() - 3600000) },
+                    { user: 'Alice', content: 'Hey everyone! 👋', time: new Date(Date.now() - 1800000) },
+                    { user: 'Bob', content: 'How is everyone doing today?', time: new Date(Date.now() - 900000) }
+                ];
+
+                if (!this.messages.has('general')) {
+                    this.messages.set('general', []);
+                }
+                this.messages.get('general').push(...sampleMessages);
+            }
+
+            simulateIncomingMessage() {
+                const users = ['Alice', 'Bob', 'Charlie'];
+                const messages = [
+                    'That sounds interesting!',
+                    'I agree with that',
+                    'Has anyone tried the new update?',
+                    'Great point!',
+                    'I was just thinking about that',
+                    'How\'s everyone doing?'
+                ];
+
+                const randomUser = users[Math.floor(Math.random() * users.length)];
+                const randomMessage = messages[Math.floor(Math.random() * messages.length)];
+
+                if (randomUser !== this.currentUser) {
+                    this.receiveMessage(randomUser, randomMessage, this.currentRoom);
+                }
+            }
+
+            login() {
+                const username = document.getElementById('usernameInput').value.trim();
+                if (!username) {
+                    alert('Please enter a username');
+                    return;
+                }
+
+                this.currentUser = username;
+                document.getElementById('currentUsername').textContent = username;
+                document.getElementById('userAvatar').textContent = username.charAt(0).toUpperCase();
+                
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('chatContainer').classList.remove('hidden');
+
+                this.addUser(username, true);
+                this.joinRoom('general');
+                this.showNotification(`Welcome, ${username}!`);
+            }
+
+            addUser(username, online = true) {
+                this.users.set(username, { online, lastSeen: new Date() });
+                this.updateUserList();
+                this.updateOnlineCount();
+            }
+
+            updateUserList() {
+                const userList = document.getElementById('userList');
+                userList.innerHTML = '';
+
+                for (const [username, userData] of this.users.entries()) {
+                    if (username === this.currentUser) continue;
+
+                    const userItem = document.createElement('div');
+                    userItem.className = 'user-item';
+                    userItem.innerHTML = `
+                        <div class="status-indicator ${userData.online ? '' : 'offline'}"></div>
+                        <span>${username}</span>
+                    `;
+                    userItem.onclick = () => this.startPrivateChat(username);
+                    userList.appendChild(userItem);
+                }
+            }
+
+            updateOnlineCount() {
+                const onlineUsers = Array.from(this.users.values()).filter(u => u.online).length;
+                document.getElementById('onlineCount').textContent = `${onlineUsers} users online`;
+            }
+
+            switchTab(tab) {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelector(`[onclick="switchTab('${tab}')"]`).classList.add('active');
+
+                if (tab === 'rooms') {
+                    document.getElementById('roomList').classList.remove('hidden');
+                    document.getElementById('userList').classList.add('hidden');
+                } else {
+                    document.getElementById('roomList').classList.add('hidden');
+                    document.getElementById('userList').classList.remove('hidden');
+                }
+            }
+
+            joinRoom(roomName) {
+                this.currentRoom = roomName;
+                this.currentPrivateUser = null;
+
+                // Update UI
+                document.querySelectorAll('.room-item').forEach(r => r.classList.remove('active'));
+                document.querySelector(`[data-room="${roomName}"]`).classList.add('active');
+                document.getElementById('chatTitle').textContent = roomName.charAt(0).toUpperCase() + roomName.slice(1);
+
+                this.loadMessages();
+            }
+
+            startPrivateChat(username) {
+                this.currentPrivateUser = username;
+                this.currentRoom = null;
+
+                // Update UI
+                document.querySelectorAll('.room-item, .user-item').forEach(r => r.classList.remove('active'));
+                document.querySelector(`[onclick="startPrivateChat('${username}')"]`).classList.add('active');
+                document.getElementById('chatTitle').textContent = `Private: ${username}`;
+
+                this.loadMessages();
+            }
+
+            loadMessages() {
+                const chatKey = this.currentRoom || `private_${this.currentPrivateUser}`;
+                const messages = this.messages.get(chatKey) || [];
+                
+                const chatMessages = document.getElementById('chatMessages');
+                chatMessages.innerHTML = '';
+
+                if (messages.length === 0) {
+                    chatMessages.innerHTML = `
+                        <div class="welcome-screen">
+                            <div>
+                                <h2>${this.currentRoom ? 'No messages yet' : 'Start your conversation'}</h2>
+                                <p>Be the first to send a message!</p>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    messages.forEach(msg => this.displayMessage(msg));
+                }
+
+                this.scrollToBottom();
+            }
+
+            sendMessage() {
+                const input = document.getElementById('messageInput');
+                const content = input.value.trim();
+                
+                if (!content || !this.currentUser) return;
+
+                const message = {
+                    user: this.currentUser,
+                    content: content,
+                    time: new Date()
+                };
+
+                const chatKey = this.currentRoom || `private_${this.currentPrivateUser}`;
+                if (!this.messages.has(chatKey)) {
+                    this.messages.set(chatKey, []);
+                }
+                this.messages.get(chatKey).push(message);
+
+                this.displayMessage(message);
+                input.value = '';
+                this.scrollToBottom();
+
+                // Simulate message delivery notification
+                setTimeout(() => {
+                    this.showNotification('Message sent!');
+                }, 100);
+            }
+
+            receiveMessage(username, content, room = null) {
+                const message = {
+                    user: username,
+                    content: content,
+                    time: new Date()
+                };
+
+                const chatKey = room || `private_${username}`;
+                if (!this.messages.has(chatKey)) {
+                    this.messages.set(chatKey, []);
+                }
+                this.messages.get(chatKey).push(message);
+
+                // Only display if currently viewing this chat
+                if ((room && room === this.currentRoom) || 
+                    (!room && username === this.currentPrivateUser)) {
+                    this.displayMessage(message);
+                    this.scrollToBottom();
+                }
+
+                this.showNotification(`New message from ${username}`);
+            }
+
+            displayMessage(message) {
+                const chatMessages = document.getElementById('chatMessages');
+                
+                // Remove welcome screen if it exists
+                const welcomeScreen = chatMessages.querySelector('.welcome-screen');
+                if (welcomeScreen) {
+                    welcomeScreen.remove();
+                }
+
+                const messageEl = document.createElement('div');
+                messageEl.className = `message ${message.user === this.currentUser ? 'own' : 'other'}`;
+
+                const timeString = message.time.toLocaleTimeString([], { 
+                    hour: '2-digit', 
+                    minute: '2-digit' 
+                });
+
+                messageEl.innerHTML = `
+                    <div class="message-header">${message.user}</div>
+                    <div class="message-content">${this.escapeHtml(message.content)}</div>
+                    <div class="message-time">${timeString}</div>
+                `;
+
+                chatMessages.appendChild(messageEl);
+            }
+
+            handleTyping() {
+                const now = Date.now();
+                if (now - this.lastTyping > 1000) {
+                    this.lastTyping = now;
+                    // In real app, would send typing indicator to server
+                    this.simulateTypingIndicator();
+                }
+            }
+
+            simulateTypingIndicator() {
+                if (Math.random() > 0.8) {
+                    const typingIndicator = document.getElementById('typingIndicator');
+                    typingIndicator.textContent = 'Someone is typing...';
+                    typingIndicator.classList.remove('hidden');
+                    
+                    setTimeout(() => {
+                        typingIndicator.classList.add('hidden');
+                    }, 2000);
+                }
+            }
+
+            scrollToBottom() {
+                const chatMessages = document.getElementById('chatMessages');
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+
+            showNotification(message) {
+                const notification = document.createElement('div');
+                notification.className = 'notification';
+                notification.textContent = message;
+                
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    notification.remove();
+                }, 3000);
+            }
+
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+        }
+
+        // Global functions for HTML event handlers
+        let chatApp;
+
+        function login() {
+            if (!chatApp) {
+                chatApp = new ChatApp();
+            }
+            chatApp.login();
+        }
+
+        function switchTab(tab) {
+            chatApp.switchTab(tab);
+        }
+
+        function joinRoom(room) {
+            chatApp.joinRoom(room);
+        }
+
+        function startPrivateChat(username) {
+            chatApp.startPrivateChat(username);
+        }
+
+        function sendMessage() {
+            chatApp.sendMessage();
+        }
+
+        // Initialize app when page loads
+        window.addEventListener('load', () => {
+            chatApp = new ChatApp();
+        });
+    </script>
+</body>
+</html>
